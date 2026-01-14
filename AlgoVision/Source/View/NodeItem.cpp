@@ -12,7 +12,7 @@ NodeItem::NodeItem(Node* modelNode) : m_modelNode(modelNode) {
     setPos(modelNode->getPosition().first, modelNode->getPosition().second);
 
     m_label = new QGraphicsTextItem(this);
-    m_label->setPlainText(QString("node %1").arg(m_modelNode->getId()));
+    m_label->setPlainText(m_modelNode->getName());
     m_label->setTextWidth(2 * m_radius);
     m_label->setDefaultTextColor(Qt::black);
 
