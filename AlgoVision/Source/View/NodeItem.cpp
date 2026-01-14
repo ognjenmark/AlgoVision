@@ -3,12 +3,25 @@
 #include <QGraphicsSceneEvent>
 #include <QPainter>
 #include <QPen>
+#include <qtextdocument.h>
 
 NodeItem::NodeItem(Node* modelNode) : m_modelNode(modelNode) {
     setFlags(ItemIsMovable | ItemIsSelectable | ItemSendsGeometryChanges);
     setAcceptedMouseButtons(Qt::LeftButton);
     setZValue(-1);
     setPos(modelNode->getPosition().first, modelNode->getPosition().second);
+
+    m_label = new QGraphicsTextItem(this);
+    m_label->setPlainText(QString("node %1").arg(m_modelNode->getId()));
+    m_label->setTextWidth(2 * m_radius);
+    m_label->setDefaultTextColor(Qt::black);
+
+    QTextOption opt;
+    opt.setAlignment(Qt::AlignCenter);
+    m_label->document()->setDefaultTextOption(opt);
+
+    QRectF r = m_label->boundingRect();
+    m_label->setPos(-r.width() / 2, -r.height() / 2);
 }
 
 NodeItem::~NodeItem() {

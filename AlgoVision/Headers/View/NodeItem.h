@@ -36,8 +36,9 @@ protected:
     void         mouseReleaseEvent(QGraphicsSceneMouseEvent*) override;
 
 private:
-    Node*           m_modelNode;
-    QSet<EdgeItem*> m_edges;
+    Node*              m_modelNode;
+    QGraphicsTextItem* m_label;
+    QSet<EdgeItem*>    m_edges;
 
     qreal m_radius {AppConstants::defaultRadius};
     qreal m_borderWidth {AppConstants::defaultBorderWidth};
