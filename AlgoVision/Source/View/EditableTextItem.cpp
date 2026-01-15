@@ -41,7 +41,19 @@ void EditableTextItem::keyPressEvent(QKeyEvent* event) {
     QGraphicsTextItem::keyPressEvent(event);
 }
 
+bool EditableTextItem::sceneEvent(QEvent* event) {
+    if(event->type() == QEvent::GraphicsSceneMousePress && hasFocus()) {
+        finishEditing(true);
+    }
+
+    return QGraphicsTextItem::sceneEvent(event);
+}
+
 void EditableTextItem::finishEditing(bool commit) {
+    QTextCursor c = textCursor();
+    c.clearSelection();
+    setTextCursor(c);
+
     setTextInteractionFlags(Qt::NoTextInteraction);
     clearFocus();
 

@@ -25,7 +25,29 @@ void GraphScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
         return;
     }
 
+    if(!item && m_state == State::EDIT) {
+        m_state = State::ADD;
+    }
+
     QGraphicsScene::mousePressEvent(event);
+}
+
+void GraphScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) {
+    if(m_state == State::REMOVE) {
+        event->accept();
+        return;
+    }
+
+    const auto     clickPos = event->scenePos();
+    QGraphicsItem* item     = itemAt(clickPos, QTransform());
+
+    // itemi su samo cvorovi i grane, ovde cu da pitam uopsteno kako ce i biti finalno,
+    // ali trenutno grane nisu azurirajuce, samo cvorovi
+    if(item && m_state == State::ADD) {
+        m_state = State::EDIT;
+    }
+
+    QGraphicsScene::mouseDoubleClickEvent(event);
 }
 
 void GraphScene::onNodeSelectTrigger(NodeItem* node) {
@@ -83,7 +105,7 @@ void GraphScene::removeEdge(EdgeItem* edge) {
 }
 
 void GraphScene::removeNode(NodeItem* node) {
-    // m_graph->removeNode(node->modelNode()->getId());
+    m_graph->removeNode(node->modelNode()->getId());
     delete node;
 }
 

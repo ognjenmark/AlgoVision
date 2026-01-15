@@ -9,12 +9,13 @@ class GraphScene : public QGraphicsScene {
 public:
     explicit GraphScene(Graph*, QObject* = nullptr);
 
-    enum class State { ADD, REMOVE };
+    enum class State { ADD, REMOVE, EDIT };
 
     void setState(GraphScene::State);
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent*) override;
+    void mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
 
 private slots:
     void onNodeSelectTrigger(NodeItem*);
