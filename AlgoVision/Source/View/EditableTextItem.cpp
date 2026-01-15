@@ -1,0 +1,50 @@
+#include <EditableTextItem.h>
+#include <QKeyEvent>
+#include <QTextCursor>
+
+EditableTextItem::EditableTextItem(QGraphicsItem* parent) : QGraphicsTextItem(parent) {
+}
+
+QString EditableTextItem::oldText() const {
+    return m_oldText;
+}
+
+void EditableTextItem::setOldText(const QString& newOldText) {
+    m_oldText = newOldText;
+}
+
+void EditableTextItem::startEditing() {
+    m_oldText = toPlainText();
+    setTextInteractionFlags(Qt::TextEditorInteraction);
+    setFocus();
+
+    QTextCursor c = textCursor();
+    c.select(QTextCursor::Document);
+    setTextCursor(c);
+}
+
+void EditableTextItem::focusOutEvent(QFocusEvent* event) {
+    finishEditing(true);
+}
+
+void EditableTextItem::keyPressEvent(QKeyEvent* event) {
+    if(event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        finishEditing(true);
+        return;
+    }
+
+    if(event->key() == Qt::Key_Escape) {
+        finishEditing(false);
+        return;
+    }
+
+    QGraphicsItem::keyPressEvent(event);
+}
+
+void EditableTextItem::finishEditing(bool commit) {
+    if(!commit) {
+        setPlainText(m_oldText);
+    } else {
+        emit textCommited(m_oldText);
+    }
+}
