@@ -9,32 +9,185 @@
 #include <UnweightedDirectedGraph.h>
 #include <UnweightedUndirectedGraph.h>
 #include <functional>
+#include <vector>
 
 #include "AlgorithmTab.h"
+#include "Edge.h"
+#include "Graph.h"
 #include "GraphEditTab.h"
+#include "GraphScene.h"
+#include "Node.h"
 
 namespace {
-    class LambdaCommand : public QUndoCommand {
+    struct EdgeSnapshot {
+        unsigned from = 0; // ima vec m_from?
+        unsigned to   = 0;
+        int      w    = 1;
+    };
+
+    class AddNodeCommand : public QUndoCommand {
     public:
-        LambdaCommand(std::function<void()> redoFn, std::function<void()> undoFn,
-                      const QString& text = "")
-            : m_redo(std::move(redoFn)), m_undo(std::move(undoFn)) {
-            setText(text);
+        AddNodeCommand(GraphScene* scene, const QPointF& pos) : m_scene(scene), m_pos(pos) {
+            setText("Add node");
         }
 
         void redo() override {
-            if(m_redo)
-                m_redo();
+            if(!m_scene)
+                return;
+
+            if(!m_hasId) {
+                m_nodeId = m_scene->addNodeAt(m_pos);
+                m_hasId  = true;
+            } else {
+                m_scene->addNodeWithId(m_nodeId, m_pos);
+            }
         }
+
         void undo() override {
-            if(m_undo)
-                m_undo();
+            if(!m_scene || !m_hasId)
+                return;
+            m_scene->removeNodeById(m_nodeId);
         }
 
     private:
-        std::function<void()> m_redo;
-        std::function<void()> m_undo;
+        GraphScene* m_scene = nullptr;
+        QPointF     m_pos;
+
+        bool     m_hasId  = false;
+        unsigned m_nodeId = 0;
     };
+
+    class RemoveNodeCommand : public QUndoCommand {
+    public:
+        RemoveNodeCommand(GraphScene* scene, Graph* graph, unsigned nodeId)
+            : m_scene(scene), m_graph(graph), m_nodeId(nodeId) {
+            setText("Remove node");
+
+            // snapshot pozicije i incidentnih grana (pre brisanja)
+            if(m_graph) {
+                if(const Node* n = m_graph->getNode(m_nodeId)) {
+                    auto p = n->getPosition();
+                    m_pos  = QPointF(p.first, p.second);
+                }
+
+                const auto edges = m_graph->getEdges();
+                for(const auto& [_, e]: edges) {
+                    if(e.startNode() == m_nodeId || e.endNode() == m_nodeId) {
+                        EdgeSnapshot s;
+                        s.from = e.startNode();
+                        s.to   = e.endNode();
+                        s.w    = e.getWeight();
+                        m_edges.push_back(s);
+                    }
+                }
+            }
+        }
+
+        void redo() override {
+            if(!m_scene)
+                return;
+            m_scene->removeNodeById(m_nodeId);
+        }
+
+        void undo() override {
+            if(!m_scene)
+                return;
+
+            m_scene->addNodeWithId(m_nodeId, m_pos);
+
+            // vrati incidentne grane
+            for(const auto& e: m_edges) {
+                // oba cvora moraju da postoje (drugi cvor postoji, ovaj smo upravo vratili)
+                m_scene->addEdgeBetween(e.from, e.to, e.w);
+            }
+        }
+
+    private:
+        GraphScene* m_scene = nullptr;
+        Graph*      m_graph = nullptr;
+
+        unsigned m_nodeId = 0;
+        QPointF  m_pos;
+
+        std::vector<EdgeSnapshot> m_edges;
+    };
+
+    class AddEdgeCommand : public QUndoCommand {
+    public:
+        AddEdgeCommand(GraphScene* scene, unsigned fromId, unsigned toId, int w = 1)
+            : m_scene(scene), m_from(fromId), m_to(toId), m_w(w) {
+            setText("Add edge");
+        }
+
+        void redo() override {
+            if(!m_scene)
+                return;
+            m_edgeId = m_scene->addEdgeBetween(m_from, m_to, m_w);
+        }
+
+        void undo() override {
+            if(!m_scene)
+                return;
+            if(m_edgeId != 0) {
+                m_scene->removeEdgeById(m_edgeId);
+            }
+        }
+
+    private:
+        GraphScene* m_scene = nullptr;
+        unsigned    m_from  = 0;
+        unsigned    m_to    = 0;
+        int         m_w     = 1;
+
+        unsigned m_edgeId = 0;
+    };
+
+    class RemoveEdgeCommand : public QUndoCommand {
+    public:
+        RemoveEdgeCommand(GraphScene* scene, Graph* graph, unsigned edgeId)
+            : m_scene(scene), m_graph(graph), m_edgeId(edgeId) {
+            setText("Remove edge");
+
+            if(m_graph) {
+                const auto edges = m_graph->getEdges();
+                auto       it    = edges.find(m_edgeId);
+                if(it != edges.end()) {
+                    const auto& e = it->second;
+                    m_from        = e.startNode();
+                    m_to          = e.endNode();
+                    m_w           = e.getWeight();
+                }
+            }
+        }
+
+        void redo() override {
+            if(!m_scene)
+                return;
+            if(m_edgeId != 0) {
+                m_scene->removeEdgeById(m_edgeId);
+            }
+        }
+
+        void undo() override {
+            if(!m_scene)
+                return;
+
+            unsigned newId = m_scene->addEdgeBetween(m_from, m_to, m_w);
+            if(newId != 0) {
+                m_edgeId = newId;
+            }
+        }
+
+    private:
+        GraphScene* m_scene = nullptr;
+        Graph*      m_graph = nullptr;
+
+        unsigned m_edgeId = 0;
+        unsigned m_from   = 0;
+        unsigned m_to     = 0;
+        int      m_w      = 1;
+    };
+
 } // namespace
 
 GraphEditor::GraphEditor(QWidget* parent) : QWidget(parent) {
@@ -45,16 +198,6 @@ GraphEditor::GraphEditor(QWidget* parent) : QWidget(parent) {
 
     // main splitter for the left and right page sides
     QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
-
-    // left side (placeholder)
-    // QLabel* leftPlaceholder = new QLabel("GRAPH / SCENE AREA", splitter);
-    // leftPlaceholder->setAlignment(Qt::AlignCenter);
-    // leftPlaceholder->setStyleSheet("background-color: #2b2b2b; color: white;");
-
-    // m_leftPlaceholder = new QLabel("GRAPH / SCENE AREA", splitter);
-    // m_leftPlaceholder->setAlignment(Qt::AlignCenter);
-    // m_leftPlaceholder->setStyleSheet("background-color: #2b2b2b; color: white;");
-    // splitter->addWidget(m_leftPlaceholder);
 
     m_scene = new GraphScene(m_graph, splitter);
     m_view  = new QGraphicsView(splitter);
@@ -80,34 +223,23 @@ GraphEditor::GraphEditor(QWidget* parent) : QWidget(parent) {
     QHBoxLayout* layout = new QHBoxLayout(this);
     layout->addWidget(splitter);
 
+    // undo/redo dugmici
     connect(m_editTab, &GraphEditTab::undoRequested, m_undoStack, &QUndoStack::undo);
-
     connect(m_editTab, &GraphEditTab::redoRequested, m_undoStack, &QUndoStack::redo);
 
     connect(m_undoStack, &QUndoStack::canUndoChanged, m_editTab, &GraphEditTab::setUndoEnabled);
-
     connect(m_undoStack, &QUndoStack::canRedoChanged, m_editTab, &GraphEditTab::setRedoEnabled);
 
+    // modovi
     connect(m_editTab, &GraphEditTab::addRequested, this, &GraphEditor::onAddRequestTrigger);
-
     connect(m_editTab, &GraphEditTab::removeRequested, this, &GraphEditor::onRemoveRequestTrigger);
 
-    // Dummy test
-    // connect(m_editTab, &GraphEditTab::addRequested, this, [this]() {
-    //     const int before = m_dummyState;
-    //     const int after  = before + 1;
+    // scene request u push komande
+    connect(m_scene, &GraphScene::addNodeRequested, this, &GraphEditor::onAddNodeRequested);
+    connect(m_scene, &GraphScene::removeNodeRequested, this, &GraphEditor::onRemoveNodeRequested);
 
-    //     m_undoStack->push(new LambdaCommand(
-    //         [this, after]() {
-    //             m_dummyState = after;
-    //             m_leftPlaceholder->setText(QString("dummy state: %1").arg(m_dummyState));
-    //         },
-    //         [this, before]() {
-    //             m_dummyState = before;
-    //             m_leftPlaceholder->setText(QString("dummy state: %1").arg(m_dummyState));
-    //         },
-    //         "Add dummy"));
-    // });
+    connect(m_scene, &GraphScene::addEdgeRequested, this, &GraphEditor::onAddEdgeRequested);
+    connect(m_scene, &GraphScene::removeEdgeRequested, this, &GraphEditor::onRemoveEdgeRequested);
 }
 
 GraphEditor::~GraphEditor() {
@@ -120,4 +252,20 @@ void GraphEditor::onAddRequestTrigger() {
 
 void GraphEditor::onRemoveRequestTrigger() {
     m_scene->setState(GraphScene::State::REMOVE);
+}
+
+void GraphEditor::onAddNodeRequested(const QPointF& pos) {
+    m_undoStack->push(new AddNodeCommand(m_scene, pos));
+}
+
+void GraphEditor::onRemoveNodeRequested(unsigned nodeId) {
+    m_undoStack->push(new RemoveNodeCommand(m_scene, m_graph, nodeId));
+}
+
+void GraphEditor::onAddEdgeRequested(unsigned fromId, unsigned toId) {
+    m_undoStack->push(new AddEdgeCommand(m_scene, fromId, toId, 1));
+}
+
+void GraphEditor::onRemoveEdgeRequested(unsigned edgeId) {
+    m_undoStack->push(new RemoveEdgeCommand(m_scene, m_graph, edgeId));
 }

@@ -9,6 +9,10 @@
 class QUndoStack;
 class GraphEditTab;
 class QLabel;
+class QGraphicsView;
+
+class Graph;
+class GraphScene;
 
 class GraphEditor : public QWidget {
     Q_OBJECT
@@ -20,6 +24,10 @@ public:
 private slots:
     void onAddRequestTrigger();
     void onRemoveRequestTrigger();
+    void onAddNodeRequested(const QPointF&);
+    void onRemoveNodeRequested(unsigned);
+    void onAddEdgeRequested(unsigned, unsigned);
+    void onRemoveEdgeRequested(unsigned);
 
 private:
     QUndoStack*    m_undoStack       = nullptr;
@@ -28,8 +36,6 @@ private:
     QGraphicsView* m_view            = nullptr;
     GraphScene*    m_scene           = nullptr;
     Graph*         m_graph           = nullptr;
-
-    int m_dummyState = 0; // samo za test
 };
 
 #endif // GRAPHEDITOR_H
