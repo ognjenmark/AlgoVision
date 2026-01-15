@@ -2,6 +2,7 @@
 #define NODEITEM_H
 
 #include <AppConstants.h>
+#include <EditableTextItem.h>
 #include <Node.h>
 #include <QGraphicsObject>
 
@@ -34,11 +35,16 @@ protected:
     void         mousePressEvent(QGraphicsSceneMouseEvent*) override;
     void         mouseMoveEvent(QGraphicsSceneMouseEvent*) override;
     void         mouseReleaseEvent(QGraphicsSceneMouseEvent*) override;
+    void         mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
+
+private slots:
+    void onNameChanged(const QString& name) const;
 
 private:
-    Node*              m_modelNode;
-    QGraphicsTextItem* m_label;
-    QSet<EdgeItem*>    m_edges;
+    Node* m_modelNode;
+    // QGraphicsTextItem* m_label;
+    EditableTextItem* m_label;
+    QSet<EdgeItem*>   m_edges;
 
     qreal m_radius {AppConstants::defaultRadius};
     qreal m_borderWidth {AppConstants::defaultBorderWidth};

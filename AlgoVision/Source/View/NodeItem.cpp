@@ -11,17 +11,20 @@ NodeItem::NodeItem(Node* modelNode) : m_modelNode(modelNode) {
     setZValue(-1);
     setPos(modelNode->getPosition().first, modelNode->getPosition().second);
 
-    m_label = new QGraphicsTextItem(this);
+    m_label = new EditableTextItem(this);
     m_label->setPlainText(m_modelNode->getName());
     m_label->setTextWidth(2 * m_radius);
     m_label->setDefaultTextColor(Qt::black);
 
     QTextOption opt;
     opt.setAlignment(Qt::AlignCenter);
+    opt.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     m_label->document()->setDefaultTextOption(opt);
 
     QRectF r = m_label->boundingRect();
     m_label->setPos(-r.width() / 2, -r.height() / 2);
+
+    connect(m_label, &EditableTextItem::textCommited, this, &NodeItem::onNameChanged);
 }
 
 NodeItem::~NodeItem() {
@@ -75,7 +78,6 @@ QVariant NodeItem::itemChange(GraphicsItemChange change, const QVariant& value) 
     return QGraphicsItem::itemChange(change, value);
 }
 
-// test: right click on node delete itself
 void NodeItem::mousePressEvent(QGraphicsSceneMouseEvent* event) {
     m_hasChangePosition = false;
     QGraphicsItem::mousePressEvent(event);
@@ -94,6 +96,17 @@ void NodeItem::mouseReleaseEvent(QGraphicsSceneMouseEvent* event) {
     }
 
     QGraphicsItem::mouseReleaseEvent(event);
+}
+
+void NodeItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) {
+    event->accept();
+    m_label->startEditing();
+}
+
+void NodeItem::onNameChanged(const QString& name) const {
+    m_modelNode->setName(name);
+    QRectF r = m_label->boundingRect();
+    m_label->setPos(-r.width() / 2, -r.height() / 2);
 }
 
 void NodeItem::setNodeSelected(bool newNodeSelected) {

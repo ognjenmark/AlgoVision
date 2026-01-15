@@ -38,13 +38,16 @@ void EditableTextItem::keyPressEvent(QKeyEvent* event) {
         return;
     }
 
-    QGraphicsItem::keyPressEvent(event);
+    QGraphicsTextItem::keyPressEvent(event);
 }
 
 void EditableTextItem::finishEditing(bool commit) {
+    setTextInteractionFlags(Qt::NoTextInteraction);
+    clearFocus();
+
     if(!commit) {
         setPlainText(m_oldText);
     } else {
-        emit textCommited(m_oldText);
+        emit textCommited(toPlainText());
     }
 }
