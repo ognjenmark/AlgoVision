@@ -9,6 +9,7 @@
 #include <UnweightedDirectedGraph.h>
 #include <UnweightedUndirectedGraph.h>
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include "AlgorithmTab.h"
@@ -192,14 +193,16 @@ namespace {
 
 GraphEditor::GraphEditor(QWidget* parent) : QWidget(parent) {
 
-    m_graph = new UnweightedDirectedGraph();
+    // m_graph = new UnweightedDirectedGraph();
+    m_graph = std::make_shared<UnweightedDirectedGraph>();
 
     m_undoStack = new QUndoStack(this);
 
     // main splitter for the left and right page sides
     QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
 
-    m_scene = new GraphScene(m_graph, splitter);
+    // m_scene = new GraphScene(m_graph, splitter);
+    m_scene = new GraphScene(m_graph.get(), splitter);
     m_view  = new QGraphicsView(splitter);
     m_view->setScene(m_scene);
     splitter->addWidget(m_view);
@@ -243,7 +246,7 @@ GraphEditor::GraphEditor(QWidget* parent) : QWidget(parent) {
 }
 
 GraphEditor::~GraphEditor() {
-    delete m_graph;
+    // delete m_graph;
 }
 
 void GraphEditor::onAddRequestTrigger() {
@@ -259,7 +262,8 @@ void GraphEditor::onAddNodeRequested(const QPointF& pos) {
 }
 
 void GraphEditor::onRemoveNodeRequested(unsigned nodeId) {
-    m_undoStack->push(new RemoveNodeCommand(m_scene, m_graph, nodeId));
+    // m_undoStack->push(new RemoveNodeCommand(m_scene, m_graph, nodeId));
+    m_undoStack->push(new RemoveNodeCommand(m_scene, m_graph.get(), nodeId));
 }
 
 void GraphEditor::onAddEdgeRequested(unsigned fromId, unsigned toId) {
@@ -267,5 +271,44 @@ void GraphEditor::onAddEdgeRequested(unsigned fromId, unsigned toId) {
 }
 
 void GraphEditor::onRemoveEdgeRequested(unsigned edgeId) {
-    m_undoStack->push(new RemoveEdgeCommand(m_scene, m_graph, edgeId));
+    // m_undoStack->push(new RemoveEdgeCommand(m_scene, m_graph, edgeId));
+    m_undoStack->push(new RemoveEdgeCommand(m_scene, m_graph.get(), edgeId));
+}
+
+std::shared_ptr<Graph> GraphEditor::graph() const {
+    return m_graph;
+}
+
+void GraphEditor::setGraph(const std::shared_ptr<Graph>& graph) {
+    if(!graph)
+        return;
+    m_graph = graph;
+
+    // komande su vezane za stari model/iteme ide reset
+    if(m_undoStack) {
+        m_undoStack->clear();
+    }
+
+    // najbezbednije je da nova scena bude vezana za novi graf
+    if(m_scene) {
+        delete m_scene;
+        m_scene = nullptr;
+    }
+    m_scene = new GraphScene(m_graph.get(), this);
+    m_view->setScene(m_scene);
+
+    // ponovo povezi request signale - push komandi (undo/redo)
+    connect(m_scene, &GraphScene::addNodeRequested, this, &GraphEditor::onAddNodeRequested);
+    connect(m_scene, &GraphScene::removeNodeRequested, this, &GraphEditor::onRemoveNodeRequested);
+    connect(m_scene, &GraphScene::addEdgeRequested, this, &GraphEditor::onAddEdgeRequested);
+    connect(m_scene, &GraphScene::removeEdgeRequested, this, &GraphEditor::onRemoveEdgeRequested);
+
+    // nacrtaj sve iz modela
+    m_scene->setState(GraphScene::State::ADD);
+    m_scene->rebuildFromGraph();
+
+    QRectF r = m_scene->itemsBoundingRect();
+    if(r.isValid()) {
+        m_view->centerOn(r.center());
+    }
 }

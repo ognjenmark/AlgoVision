@@ -6,6 +6,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QString>
+#include <QTextStream>
 #include <QVariantMap>
 
 #include "MainWindow.h"
@@ -25,7 +26,7 @@ MainWindow::MainWindow(QWidget* parent)
     m_ui->setupUi(this);
 
     m_serializer = std::make_unique<Serializer>();
-    m_graph      = createGraph(false, false); // default unweighted, undirected
+    m_graph      = createGraph(false, true); // default unweighted, directed
 
     this->setStyleSheet(m_themeManager->styleSheet());
 
@@ -67,6 +68,9 @@ MainWindow::MainWindow(QWidget* parent)
         m_graphEditor     = graphEditor; // mora zato sto je graphEditor lokalna promenljiva, necemo
                                          // imati pristup kasnije (cim konstruktor zavrsi, brise se)
         graphLayout->addWidget(graphEditor);
+
+        if(m_graphEditor && m_graph)
+            m_graphEditor->setGraph(m_graph);
     }
 }
 
@@ -115,6 +119,11 @@ void MainWindow::onOpenGraphTriggered() {
     bool loadedWeighted = false;
     bool loadedDirected = false;
     m_serializer->load(*m_graph, filePath, loadedWeighted, loadedDirected);
+    std::cout << "LOADED nodes=" << m_graph->getNodes().size()
+              << " edges=" << m_graph->getEdges().size() << std::endl;
+
+    if(m_graphEditor)
+        m_graphEditor->setGraph(m_graph);
 
     m_ui->stackedWidget->setCurrentWidget(m_ui->graphPage);
     std::cout << "btnOpenGraph clicked: "
@@ -126,9 +135,6 @@ void MainWindow::onOpenGraphTriggered() {
                              "loaded file: " + filePath +
                                  "\nweighted: " + QString(loadedWeighted ? "true" : "false") +
                                  "\ndirected: " + QString(loadedDirected ? "true" : "false"));
-
-    // TODO: kada napravimo GraphEditor API:
-    // if(m_graphEditor) m_graphEditor->setGraph(m_graph);
 }
 
 void MainWindow::onCreateGraphTriggered() {
@@ -138,6 +144,8 @@ void MainWindow::onCreateGraphTriggered() {
               << m_ui->stackedWidget->currentWidget()->objectName().toStdString() << std::endl;
 
     initMenuToolBar();
+    if(m_graphEditor && m_graph)
+        m_graphEditor->setGraph(m_graph);
 }
 
 void MainWindow::onSaveGraphTriggered() {
@@ -152,21 +160,34 @@ void MainWindow::onSaveGraphTriggered() {
     }
 
     // kreiranje fajla
-    QFile file(filePath);
-    if(file.open(QIODevice::WriteOnly)) {
-        QTextStream out(&file);
-        out << "{}";
-        file.close();
-        QMessageBox::information(this, "saved", "graph saved to: " + filePath);
-    } else {
-        QMessageBox::warning(this, "error", "could not save file: " + filePath);
+    // QFile file(filePath);
+    // if(file.open(QIODevice::WriteOnly)) {
+    //     QTextStream out(&file);
+    //     out << "{}";
+    //     file.close();
+    //     QMessageBox::information(this, "saved", "graph saved to: " + filePath);
+    // } else {
+    //     QMessageBox::warning(this, "error", "could not save file: " + filePath);
+    // }
+    // if(!m_graph || !m_serializer) {
+
+    if(!m_serializer) {
+        QMessageBox::warning(this, "error", "serializer is not initialized");
+        return;
     }
-    if(!m_graph || !m_serializer) {
+
+    // snimaj graf koji je stvarno na sceni (GraphEditor), fallback na m_graph
+    std::shared_ptr<Graph> g = (m_graphEditor ? m_graphEditor->graph() : nullptr);
+    if(!g)
+        g = m_graph;
+
+    if(!g) {
         QMessageBox::warning(this, "error", "graph/serializer is not initialized");
         return;
     }
 
-    m_serializer->save(*m_graph, filePath, m_graph->isWeighted(), m_graph->isDirected());
+    // m_serializer->save(*m_graph, filePath, m_graph->isWeighted(), m_graph->isDirected());
+    m_serializer->save(*g, filePath, g->isWeighted(), g->isDirected());
     QMessageBox::information(this, "saved", "graph saved to: " + filePath);
 }
 

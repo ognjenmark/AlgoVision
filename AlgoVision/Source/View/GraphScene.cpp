@@ -16,6 +16,52 @@ void GraphScene::setState(GraphScene::State state) {
     clearSelectionVisual();
 }
 
+void GraphScene::rebuildFromGraph() {
+    if(!m_graph)
+        return;
+
+    QGraphicsScene::clear();
+    m_firstNodeSelect = nullptr;
+
+    std::unordered_map<unsigned, NodeItem*> nodeItems;
+
+    // rebuild cvorova
+    for(const auto& [id, _]: m_graph->getNodes()) {
+        Node* nodeModel = m_graph->getNode(id);
+        if(!nodeModel)
+            continue;
+
+        auto* nodeItem = new NodeItem(nodeModel);
+        addItem(nodeItem);
+        connect(nodeItem, &NodeItem::nodeSelected, this, &GraphScene::onNodeSelectTrigger);
+        nodeItems[id] = nodeItem;
+    }
+
+    // rebuild grana
+    for(const auto& [edgeId, edgeCopy]: m_graph->getEdges()) {
+        const unsigned fromId = edgeCopy.startNode();
+        const unsigned toId   = edgeCopy.endNode();
+
+        auto itF = nodeItems.find(fromId);
+        auto itT = nodeItems.find(toId);
+        if(itF == nodeItems.end() || itT == nodeItems.end())
+            continue;
+
+        Edge* edgeModel = m_graph->getEdge(fromId, toId);
+        if(!edgeModel)
+            continue;
+
+        EdgeItem* edgeItem = nullptr;
+        if(m_graph->isDirected()) {
+            edgeItem = new DirectedEdgeItem(edgeModel, itF->second, itT->second);
+        } else {
+            edgeItem = new UndirectedEdgeItem(edgeModel, itF->second, itT->second);
+        }
+        addItem(edgeItem);
+        connect(edgeItem, &EdgeItem::edgeSelected, this, &GraphScene::onEdgeSelectTrigger);
+    }
+}
+
 void GraphScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
     const auto     clickPos = event->scenePos();
     QGraphicsItem* item     = itemAt(clickPos, QTransform());

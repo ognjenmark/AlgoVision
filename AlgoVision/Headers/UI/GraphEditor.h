@@ -5,6 +5,7 @@
 #include <GraphScene.h>
 #include <QGraphicsView>
 #include <QWidget>
+#include <memory>
 
 class QUndoStack;
 class GraphEditTab;
@@ -21,6 +22,9 @@ public:
     explicit GraphEditor(QWidget* = nullptr);
     ~GraphEditor() override;
 
+    std::shared_ptr<Graph> graph() const;
+    void                   setGraph(const std::shared_ptr<Graph>&);
+
 private slots:
     void onAddRequestTrigger();
     void onRemoveRequestTrigger();
@@ -35,7 +39,8 @@ private:
     QLabel*        m_leftPlaceholder = nullptr;
     QGraphicsView* m_view            = nullptr;
     GraphScene*    m_scene           = nullptr;
-    Graph*         m_graph           = nullptr;
+    // Graph*         m_graph           = nullptr;
+    std::shared_ptr<Graph> m_graph;
 };
 
 #endif // GRAPHEDITOR_H

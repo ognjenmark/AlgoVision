@@ -18,6 +18,8 @@ public:
 
     void setState(GraphScene::State);
 
+    void rebuildFromGraph();
+
     unsigned addNodeAt(const QPointF&);
     void     addNodeWithId(unsigned, const QPointF&);
     void     removeNodeById(unsigned);
