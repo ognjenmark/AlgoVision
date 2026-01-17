@@ -22,10 +22,11 @@ private slots:
     void onEdgeSelectTrigger(EdgeItem*);
 
     // reacts to editabletextitem scene change
-    void setEditGraphSceneTrigger(bool edit);
+    void setEditGraphSceneTrigger(bool edit, EditableTextItem* label = nullptr);
 
 private:
     NodeItem* m_firstNodeSelect {nullptr};
+    EditableTextItem* m_editLabel {nullptr};
     State     m_state {State::ADD};
     Graph*    m_graph {nullptr};
 

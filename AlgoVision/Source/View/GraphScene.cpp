@@ -17,6 +17,12 @@ void GraphScene::setState(GraphScene::State state) {
 }
 
 void GraphScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
+    if(m_state == State::EDIT) {
+        m_editLabel->finishEditing(true);
+        event->accept();
+        return;
+    }
+
     const auto     clickPos = event->scenePos();
     QGraphicsItem* item     = itemAt(clickPos, QTransform());
 
@@ -57,14 +63,15 @@ void GraphScene::onEdgeSelectTrigger(EdgeItem* edge) {
     }
 }
 
-void GraphScene::setEditGraphSceneTrigger(bool edit) {
+void GraphScene::setEditGraphSceneTrigger(bool edit, EditableTextItem* label) {
     if(edit) {
         m_state = State::EDIT;
+        m_editLabel = label;
     } else {
         m_state = State::ADD;
+        m_editLabel = nullptr;
     }
 }
-
 
 void GraphScene::addNode(QPointF position) {
     Node*     nodeModel = m_graph->addNode(position.x(), position.y());

@@ -26,7 +26,7 @@ void EditableTextItem::startEditing() {
     c.select(QTextCursor::Document);
     setTextCursor(c);
 
-    emit setEditGraphSceneState(true);
+    emit setEditGraphSceneState(true, this);
 }
 
 void EditableTextItem::focusOutEvent(QFocusEvent* event) {
@@ -45,14 +45,6 @@ void EditableTextItem::keyPressEvent(QKeyEvent* event) {
     }
 
     QGraphicsTextItem::keyPressEvent(event);
-}
-
-bool EditableTextItem::sceneEvent(QEvent* event) {
-    if(event->type() == QEvent::GraphicsSceneMousePress && hasFocus()) {
-        finishEditing(true);
-    }
-
-    return QGraphicsTextItem::sceneEvent(event);
 }
 
 void EditableTextItem::finishEditing(bool commit) {
