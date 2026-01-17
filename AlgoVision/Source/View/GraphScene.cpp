@@ -16,6 +16,20 @@ void GraphScene::setState(GraphScene::State state) {
     m_state = state;
 }
 
+void GraphScene::resetScene() {
+    if(m_firstNodeSelect) {
+        m_firstNodeSelect->setNodeSelected(false);
+        m_firstNodeSelect = nullptr;
+    }
+
+    if(m_editLabel) {
+        m_editLabel->finishEditing(false);
+        m_editLabel = nullptr;
+    }
+
+    m_state = State::ADD;
+}
+
 void GraphScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
     if(m_state == State::EDIT) {
         m_editLabel->finishEditing(true);
@@ -36,13 +50,10 @@ void GraphScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
 }
 
 void GraphScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) {
-    if(m_state == State::REMOVE) {
+    if(m_state == State::REMOVE || m_state == State::EDIT) {
         event->accept();
         return;
     }
-
-    // sta raditi kada se desi double click kada je m_state = State::EDIT
-    // ispitati da li je mouseDoubleClickEvent neophodan
 
     QGraphicsScene::mouseDoubleClickEvent(event);
 }
@@ -65,10 +76,10 @@ void GraphScene::onEdgeSelectTrigger(EdgeItem* edge) {
 
 void GraphScene::setEditGraphSceneTrigger(bool edit, EditableTextItem* label) {
     if(edit) {
-        m_state = State::EDIT;
+        m_state     = State::EDIT;
         m_editLabel = label;
     } else {
-        m_state = State::ADD;
+        m_state     = State::ADD;
         m_editLabel = nullptr;
     }
 }

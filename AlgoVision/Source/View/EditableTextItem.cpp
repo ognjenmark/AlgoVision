@@ -29,10 +29,6 @@ void EditableTextItem::startEditing() {
     emit setEditGraphSceneState(true, this);
 }
 
-void EditableTextItem::focusOutEvent(QFocusEvent* event) {
-    finishEditing(true);
-}
-
 void EditableTextItem::keyPressEvent(QKeyEvent* event) {
     if(event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
         finishEditing(true);

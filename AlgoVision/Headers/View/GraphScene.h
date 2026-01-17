@@ -12,6 +12,7 @@ public:
     enum class State { ADD, REMOVE, EDIT };
 
     void setState(GraphScene::State);
+    void resetScene();
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent*) override;
@@ -25,10 +26,10 @@ private slots:
     void setEditGraphSceneTrigger(bool edit, EditableTextItem* label = nullptr);
 
 private:
-    NodeItem* m_firstNodeSelect {nullptr};
+    NodeItem*         m_firstNodeSelect {nullptr};
     EditableTextItem* m_editLabel {nullptr};
-    State     m_state {State::ADD};
-    Graph*    m_graph {nullptr};
+    State             m_state {State::ADD};
+    Graph*            m_graph {nullptr};
 
     void addNode(QPointF);
     void removeNode(NodeItem*);
