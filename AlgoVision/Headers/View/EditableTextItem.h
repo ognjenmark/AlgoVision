@@ -13,6 +13,7 @@ public:
     void    setOldText(const QString& newOldText);
 
     void startEditing();
+    void centerText();
 
 protected:
     void focusOutEvent(QFocusEvent* event) override;

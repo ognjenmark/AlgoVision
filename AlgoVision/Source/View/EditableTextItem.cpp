@@ -3,6 +3,10 @@
 #include <QTextCursor>
 
 EditableTextItem::EditableTextItem(QGraphicsItem* parent) : QGraphicsTextItem(parent) {
+    QTextOption opt;
+    opt.setAlignment(Qt::AlignCenter);
+    opt.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    document()->setDefaultTextOption(opt);
 }
 
 QString EditableTextItem::oldText() const {
@@ -66,4 +70,10 @@ void EditableTextItem::finishEditing(bool commit) {
     }
 
     emit setAddGraphSceneState();
+    centerText();
+}
+
+void EditableTextItem::centerText() {
+    QRectF r = boundingRect();
+    setPos(-r.width() / 2, -r.height() / 2);
 }

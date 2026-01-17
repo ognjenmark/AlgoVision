@@ -16,14 +16,7 @@ NodeItem::NodeItem(Node* modelNode) : m_modelNode(modelNode) {
     m_label->setPlainText(m_modelNode->getName());
     m_label->setTextWidth(2 * m_radius);
     m_label->setDefaultTextColor(Qt::black);
-
-    QTextOption opt;
-    opt.setAlignment(Qt::AlignCenter);
-    opt.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    m_label->document()->setDefaultTextOption(opt);
-
-    QRectF r = m_label->boundingRect();
-    m_label->setPos(-r.width() / 2, -r.height() / 2);
+    m_label->centerText();
 
     connect(m_label, &EditableTextItem::textCommited, this, &NodeItem::onNameChanged);
 }
