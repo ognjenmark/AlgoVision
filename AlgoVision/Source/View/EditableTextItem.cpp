@@ -26,7 +26,7 @@ void EditableTextItem::startEditing() {
     c.select(QTextCursor::Document);
     setTextCursor(c);
 
-    emit setEditGraphSceneState();
+    emit setEditGraphSceneState(true);
 }
 
 void EditableTextItem::focusOutEvent(QFocusEvent* event) {
@@ -69,7 +69,7 @@ void EditableTextItem::finishEditing(bool commit) {
         emit textCommited(toPlainText());
     }
 
-    emit setAddGraphSceneState();
+    emit setEditGraphSceneState(false);
     centerText();
 }
 

@@ -22,8 +22,9 @@ protected:
 
 signals:
     void textCommited(const QString& text);
-    void setAddGraphSceneState();
-    void setEditGraphSceneState();
+
+    // notify graphscene if it's EDIT state or not (then it's ADD state)
+    void setEditGraphSceneState(bool edit);
 
 private:
     QString m_oldText;

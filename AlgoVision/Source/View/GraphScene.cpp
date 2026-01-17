@@ -57,23 +57,22 @@ void GraphScene::onEdgeSelectTrigger(EdgeItem* edge) {
     }
 }
 
-void GraphScene::onSetAddGraphSceneTrigger() {
-    m_state = State::ADD;
+void GraphScene::setEditGraphSceneTrigger(bool edit) {
+    if(edit) {
+        m_state = State::EDIT;
+    } else {
+        m_state = State::ADD;
+    }
 }
 
-void GraphScene::onSetEditGraphSceneTrigger() {
-    m_state = State::EDIT;
-}
 
 void GraphScene::addNode(QPointF position) {
     Node*     nodeModel = m_graph->addNode(position.x(), position.y());
     NodeItem* nodeItem  = new NodeItem(nodeModel);
     addItem(nodeItem);
     connect(nodeItem, &NodeItem::nodeSelected, this, &GraphScene::onNodeSelectTrigger);
-    connect(nodeItem->label(), &EditableTextItem::setAddGraphSceneState, this,
-            &GraphScene::onSetAddGraphSceneTrigger);
     connect(nodeItem->label(), &EditableTextItem::setEditGraphSceneState, this,
-            &GraphScene::onSetEditGraphSceneTrigger);
+            &GraphScene::setEditGraphSceneTrigger);
 
     if(m_firstNodeSelect) {
         addEdge(m_firstNodeSelect, nodeItem);

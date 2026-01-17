@@ -20,8 +20,9 @@ protected:
 private slots:
     void onNodeSelectTrigger(NodeItem*);
     void onEdgeSelectTrigger(EdgeItem*);
-    void onSetAddGraphSceneTrigger();
-    void onSetEditGraphSceneTrigger();
+
+    // reacts to editabletextitem scene change
+    void setEditGraphSceneTrigger(bool edit);
 
 private:
     NodeItem* m_firstNodeSelect {nullptr};
