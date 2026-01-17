@@ -20,6 +20,8 @@ protected:
 private slots:
     void onNodeSelectTrigger(NodeItem*);
     void onEdgeSelectTrigger(EdgeItem*);
+    void onSetAddGraphSceneTrigger();
+    void onSetEditGraphSceneTrigger();
 
 private:
     NodeItem* m_firstNodeSelect {nullptr};

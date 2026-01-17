@@ -7,7 +7,7 @@ class EditableTextItem : public QGraphicsTextItem {
     Q_OBJECT
 
 public:
-    EditableTextItem(QGraphicsItem* parent = nullptr);
+    explicit EditableTextItem(QGraphicsItem* parent = nullptr);
 
     QString oldText() const;
     void    setOldText(const QString& newOldText);
@@ -21,6 +21,8 @@ protected:
 
 signals:
     void textCommited(const QString& text);
+    void setAddGraphSceneState();
+    void setEditGraphSceneState();
 
 private:
     QString m_oldText;

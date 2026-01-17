@@ -1,6 +1,7 @@
 #include <DirectedEdgeItem.h>
 #include <Edge.h>
 #include <EdgeItem.h>
+#include <EditableTextItem.h>
 #include <GraphScene.h>
 #include <Node.h>
 #include <NodeItem.h>
@@ -25,10 +26,6 @@ void GraphScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
         return;
     }
 
-    if(!item && m_state == State::EDIT) {
-        m_state = State::ADD;
-    }
-
     QGraphicsScene::mousePressEvent(event);
 }
 
@@ -38,20 +35,14 @@ void GraphScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) {
         return;
     }
 
-    const auto     clickPos = event->scenePos();
-    QGraphicsItem* item     = itemAt(clickPos, QTransform());
-
-    // itemi su samo cvorovi i grane, ovde cu da pitam uopsteno kako ce i biti finalno,
-    // ali trenutno grane nisu azurirajuce, samo cvorovi
-    if(item && m_state == State::ADD) {
-        m_state = State::EDIT;
-    }
+    // sta raditi kada se desi double click kada je m_state = State::EDIT
+    // ispitati da li je mouseDoubleClickEvent neophodan
 
     QGraphicsScene::mouseDoubleClickEvent(event);
 }
 
 void GraphScene::onNodeSelectTrigger(NodeItem* node) {
-    if(m_state == State::ADD) {
+    if(m_state == State::ADD || m_state == State::EDIT) {
         selectNode(node);
     }
 
@@ -66,11 +57,23 @@ void GraphScene::onEdgeSelectTrigger(EdgeItem* edge) {
     }
 }
 
+void GraphScene::onSetAddGraphSceneTrigger() {
+    m_state = State::ADD;
+}
+
+void GraphScene::onSetEditGraphSceneTrigger() {
+    m_state = State::EDIT;
+}
+
 void GraphScene::addNode(QPointF position) {
     Node*     nodeModel = m_graph->addNode(position.x(), position.y());
     NodeItem* nodeItem  = new NodeItem(nodeModel);
     addItem(nodeItem);
     connect(nodeItem, &NodeItem::nodeSelected, this, &GraphScene::onNodeSelectTrigger);
+    connect(nodeItem->label(), &EditableTextItem::setAddGraphSceneState, this,
+            &GraphScene::onSetAddGraphSceneTrigger);
+    connect(nodeItem->label(), &EditableTextItem::setEditGraphSceneState, this,
+            &GraphScene::onSetEditGraphSceneTrigger);
 
     if(m_firstNodeSelect) {
         addEdge(m_firstNodeSelect, nodeItem);

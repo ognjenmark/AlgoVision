@@ -2,11 +2,11 @@
 #define NODEITEM_H
 
 #include <AppConstants.h>
-#include <EditableTextItem.h>
 #include <Node.h>
 #include <QGraphicsObject>
 
 class EdgeItem;
+class EditableTextItem;
 
 class NodeItem : public QGraphicsObject {
     Q_OBJECT
@@ -23,6 +23,9 @@ public:
 
     void addEdge(EdgeItem*);
     void removeEdge(EdgeItem*);
+
+    EditableTextItem* label() const;
+    void              setLabel(EditableTextItem* newLabel);
 
 signals:
     void nodeSelected(NodeItem*);
@@ -41,8 +44,7 @@ private slots:
     void onNameChanged(const QString& name) const;
 
 private:
-    Node* m_modelNode;
-    // QGraphicsTextItem* m_label;
+    Node*             m_modelNode;
     EditableTextItem* m_label;
     QSet<EdgeItem*>   m_edges;
 
@@ -50,6 +52,7 @@ private:
     qreal m_borderWidth {AppConstants::defaultBorderWidth};
     bool  m_hasChangePosition {false};
     bool  m_nodeSelected {false};
+    bool  m_ignoreNextMouseRealese {false};
 
     const QColor calculateColor() const;
 };
