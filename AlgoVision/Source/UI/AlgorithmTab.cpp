@@ -1,44 +1,64 @@
 #include "AlgorithmTab.h"
 
 #include <QComboBox>
-#include <QFormLayout>
 #include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPushButton>
+#include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <QStyle>
 
 AlgorithmTab::AlgorithmTab(QWidget* parent)
-    : QWidget(parent),
-      m_algorithmCombo(new QComboBox(this)),
-      m_startNodeEdit(new QLineEdit(this)),
-      m_endNodeEdit(new QLineEdit(this)),
-      m_helpBtn(new QPushButton("help", this)),
-      m_prevBtn(new QToolButton(this)),
-      m_playBtn(new QToolButton(this)),
-      m_pauseBtn(new QToolButton(this)),
-      m_nextBtn(new QToolButton(this)),
-      m_restartBtn(new QToolButton(this))
-{
+    : QWidget(parent), m_algorithmCombo(new QComboBox(this)),
+      m_startRow(new QWidget(this)), m_startLabel(new QLabel("start node:", this)),
+      m_startNodeEdit(new QLineEdit(this)), m_endRow(new QWidget(this)),
+      m_endLabel(new QLabel("end node:", this)), m_endNodeEdit(new QLineEdit(this)),
+      m_noInputLabel(new QLabel(this)), m_helpBtn(new QPushButton("help", this)),
+      m_prevBtn(new QToolButton(this)), m_playBtn(new QToolButton(this)),
+      m_pauseBtn(new QToolButton(this)), m_nextBtn(new QToolButton(this)),
+      m_restartBtn(new QToolButton(this)) {
     initLayout();
     initIcons();
 
     updateUiForAlgorithm(m_algorithmCombo->currentText());
 
-    connect(m_algorithmCombo, &QComboBox::currentTextChanged,
-            this, &AlgorithmTab::updateUiForAlgorithm);
+    connect(m_algorithmCombo, &QComboBox::currentTextChanged, this,
+            &AlgorithmTab::updateUiForAlgorithm);
+
+    connect(m_helpBtn, &QPushButton::clicked, this, [this]() {
+        const QString helpText =
+            "Algorithm Tab — Help\n\n"
+            "Use this tab to select an algorithm and control its execution on the graph displayed "
+            "in the main area.\n\n"
+            "1. Choose algorithm\n"
+            "Select an algorithm from the drop-down list.\n\n"
+            "2. Algorithm attributes\n"
+            "If the selected algorithm requires extra input, enter the requested values (e.g., "
+            "start node / end node).\n"
+            "If no parameters are needed, you will see: \"No additional input needed.\".\n\n"
+            "3. Help\n"
+            "Press Help at any time to review these instructions.\n\n"
+            "4. Run algorithm\n"
+            "Use the control buttons to navigate through the algorithm:\n"
+            "- Previous step: go one step back\n"
+            "- Play: run continuously\n"
+            "- Pause: pause execution\n"
+            "- Next step: advance one step\n"
+            "- Restart: reset execution to the beginning\n\n";
+
+        QMessageBox::information(this, "Algorithm Tab Help", helpText);
+    });
 }
 
-void AlgorithmTab::initLayout()
-{
+void AlgorithmTab::initLayout() {
     auto* mainLayout = new QVBoxLayout(this);
 
     // algorithm choice
-    auto* chooseAlgoBox = new QGroupBox("choose algorithm", this);
+    auto* chooseAlgoBox    = new QGroupBox("choose algorithm", this);
     auto* chooseAlgoLayout = new QVBoxLayout(chooseAlgoBox);
 
     m_algorithmCombo->addItem("A*");
@@ -55,32 +75,40 @@ void AlgorithmTab::initLayout()
     mainLayout->addWidget(chooseAlgoBox);
 
     // algorithm attributes
-    auto* attributesBox = new QGroupBox("algorithm attributes", this);
-    auto* formLayout = new QFormLayout(attributesBox);
+    auto* attributesBox    = new QGroupBox("algorithm attributes", this);
+    auto* attributesLayout = new QVBoxLayout(attributesBox);
 
+    // start row (label + edit) as one widget
+    auto* startRowLayout = new QHBoxLayout(m_startRow);
+    startRowLayout->addWidget(m_startLabel);
+    startRowLayout->addWidget(m_startNodeEdit);
     m_startNodeEdit->setPlaceholderText("e.g. 0");
-    m_endNodeEdit->setPlaceholderText("e.g. 5");
+    attributesLayout->addWidget(m_startRow);
 
-    formLayout->addRow("start node:", m_startNodeEdit);
-    formLayout->addRow("end node:", m_endNodeEdit);
+    // end row (label + edit) as one widget
+    auto* endRowLayout = new QHBoxLayout(m_endRow);
+    endRowLayout->addWidget(m_endLabel);
+    endRowLayout->addWidget(m_endNodeEdit);
+    m_endNodeEdit->setPlaceholderText("e.g. 5");
+    attributesLayout->addWidget(m_endRow);
+
+    // message when no input needed
+    m_noInputLabel->setText("No additional input needed.");
+    m_noInputLabel->setWordWrap(true);
+    m_noInputLabel->hide();
+    attributesLayout->addWidget(m_noInputLabel);
 
     mainLayout->addWidget(attributesBox);
 
-    // help
-    m_helpBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    mainLayout->addWidget(m_helpBtn);
-
-    // separator
-    auto* separator = new QFrame(this);
-    separator->setFrameShape(QFrame::HLine);
-    separator->setFrameShadow(QFrame::Sunken);
-    mainLayout->addWidget(separator);
+    // separator 1
+    auto* separator1 = new QFrame(this);
+    separator1->setFrameShape(QFrame::HLine);
+    separator1->setFrameShadow(QFrame::Sunken);
+    mainLayout->addWidget(separator1);
 
     // run algorithm
-    auto* runLabel = new QLabel("run algorithm", this);
-    mainLayout->addWidget(runLabel);
-
-    auto* runLayout = new QHBoxLayout();
+    auto* runBox    = new QGroupBox("run algorithm", this);
+    auto* runLayout = new QHBoxLayout(runBox);
     runLayout->setSpacing(6);
 
     m_prevBtn->setToolTip("previous step");
@@ -101,12 +129,22 @@ void AlgorithmTab::initLayout()
     runLayout->addWidget(m_nextBtn);
     runLayout->addWidget(m_restartBtn);
 
-    mainLayout->addLayout(runLayout);
+    mainLayout->addWidget(runBox);
+
+    // separator 2
+    auto* separator2 = new QFrame(this);
+    separator2->setFrameShape(QFrame::HLine);
+    separator2->setFrameShadow(QFrame::Sunken);
+    mainLayout->addWidget(separator2);
+
+    // help
+    m_helpBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    mainLayout->addWidget(m_helpBtn);
+
     mainLayout->addStretch();
 }
 
-void AlgorithmTab::initIcons()
-{
+void AlgorithmTab::initIcons() {
     m_prevBtn->setIcon(style()->standardIcon(QStyle::SP_MediaSkipBackward));
     m_playBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_pauseBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPause));
@@ -114,33 +152,39 @@ void AlgorithmTab::initIcons()
     m_restartBtn->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
 }
 
-void AlgorithmTab::updateUiForAlgorithm(const QString& algorithmName)
-{
-    const bool needsStart =
-        algorithmName == "BFS" ||
-        algorithmName == "DFS" ||
-        algorithmName == "Dijkstra" ||
-        algorithmName == "Bellman-Ford" ||
-        algorithmName == "Prim" ||
-        algorithmName == "A*";
+void AlgorithmTab::updateUiForAlgorithm(const QString& algorithmName) {
+    const bool needsStart = algorithmName == "BFS" || algorithmName == "DFS" ||
+                            algorithmName == "Dijkstra" || algorithmName == "Bellman-Ford" ||
+                            algorithmName == "Prim" || algorithmName == "A*";
 
-    const bool needsEnd =
-        algorithmName == "A*";
+    const bool needsEnd = algorithmName == "A*";
 
-    m_startNodeEdit->setEnabled(needsStart);
-    m_endNodeEdit->setEnabled(needsEnd);
-
-    if(!needsStart) {
+    // show/hide whole rows
+    if(!needsStart && !needsEnd) {
         m_startNodeEdit->clear();
-        m_startNodeEdit->setPlaceholderText("no parameters required");
-    } else {
-        m_startNodeEdit->setPlaceholderText("e.g. 0");
+        m_endNodeEdit->clear();
+
+        m_startRow->hide();
+        m_endRow->hide();
+        m_noInputLabel->show();
+        return;
     }
 
-    if(!needsEnd) {
-        m_endNodeEdit->clear();
-        m_endNodeEdit->setPlaceholderText(needsStart ? "not required" : "no parameters required");
+    m_noInputLabel->hide();
+
+    if(needsStart) {
+        m_startRow->show();
+        m_startNodeEdit->setPlaceholderText("e.g. 0");
     } else {
+        m_startNodeEdit->clear();
+        m_startRow->hide();
+    }
+
+    if(needsEnd) {
+        m_endRow->show();
         m_endNodeEdit->setPlaceholderText("e.g. 5");
+    } else {
+        m_endNodeEdit->clear();
+        m_endRow->hide();
     }
 }
