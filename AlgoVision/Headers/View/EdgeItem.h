@@ -1,9 +1,8 @@
 #ifndef EDGEITEM_H
 #define EDGEITEM_H
 
+#include <Edge.h>
 #include <QGraphicsObject>
-
-#include "Edge.h"
 
 class NodeItem;
 
@@ -12,7 +11,7 @@ class EdgeItem : public QGraphicsObject {
 
 public:
     EdgeItem(Edge*, NodeItem*, NodeItem*);
-    ~EdgeItem() override;
+    virtual ~EdgeItem();
 
     void                 adjust();
     virtual QPainterPath edgePath() const                                                     = 0;
@@ -37,11 +36,7 @@ protected:
     qreal m_penWidth {2};
     qreal m_shapeStroke {20.0};
 
-    unsigned m_observerId {0};
-
-    void         mousePressEvent(QGraphicsSceneMouseEvent*) override;
-    const QColor calculateColor() const;
-    void         onEdgeUpdated();
+    void mousePressEvent(QGraphicsSceneMouseEvent*) override;
 };
 
 #endif // EDGEITEM_H

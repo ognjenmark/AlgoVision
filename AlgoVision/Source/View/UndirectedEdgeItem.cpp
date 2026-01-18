@@ -1,7 +1,6 @@
 #include <QPainter>
 #include <QPen>
-
-#include "UndirectedEdgeItem.h"
+#include <UndirectedEdgeItem.h>
 
 UndirectedEdgeItem::UndirectedEdgeItem(Edge* modelEdge, NodeItem* sourceNode, NodeItem* destNode)
     : EdgeItem(modelEdge, sourceNode, destNode) {
@@ -29,9 +28,7 @@ QPainterPath UndirectedEdgeItem::shape() const {
 
 void UndirectedEdgeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
                                QWidget* widget) {
-    // QPen pen(Qt::black, m_penWidth);
-    auto color = calculateColor();
-    QPen pen(color, m_penWidth);
+    QPen pen(Qt::black, m_penWidth);
     painter->setPen(pen);
     painter->drawPath(edgePath());
 }

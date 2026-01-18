@@ -6,29 +6,23 @@
 #include <QPen>
 #include <qtextdocument.h>
 
-#include "EdgeItem.h"
-#include "NodeItem.h"
-
 NodeItem::NodeItem(Node* modelNode) : m_modelNode(modelNode) {
     setFlags(ItemIsMovable | ItemIsSelectable | ItemSendsGeometryChanges);
     setAcceptedMouseButtons(Qt::LeftButton);
     setZValue(-1);
     setPos(modelNode->getPosition().first, modelNode->getPosition().second);
 
-    // observer
-    if(m_modelNode != nullptr) {
-        m_observerId = m_modelNode->addObserver([this](Node&) { this->onNodeUpdated(); });
-    }
+    m_label = new EditableTextItem(this);
+    m_label->setPlainText(m_modelNode->getName());
+    m_label->setTextWidth(2 * m_radius);
+    m_label->setDefaultTextColor(Qt::black);
+    m_label->centerText();
+
+    connect(m_label, &EditableTextItem::textCommited, this, &NodeItem::onNameChanged);
 }
 
 NodeItem::~NodeItem() {
-    if(m_modelNode != nullptr && m_observerId != 0) {
-        m_modelNode->removeObserver(m_observerId);
-        m_observerId = 0;
-        m_modelNode  = nullptr;
-    }
-
-    for(auto* edge: m_edges) {
+    for(auto edge: m_edges) {
         delete edge;
     }
 
@@ -55,15 +49,7 @@ QPainterPath NodeItem::shape() const {
 }
 
 void NodeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) {
-    QPen pen(Qt::black, m_borderWidth);
-
-    /*
-    if(m_nodeSelected) {
-        pen.setColor(Qt::red);
-        pen.setWidth(m_borderWidth + 2);
-    }
-    */
-
+    QPen   pen(Qt::black, m_borderWidth);
     QBrush brush(calculateColor());
 
     painter->setPen(pen);
@@ -74,7 +60,7 @@ void NodeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
 QVariant NodeItem::itemChange(GraphicsItemChange change, const QVariant& value) {
     switch(change) {
     case QGraphicsItem::ItemPositionHasChanged:
-        for(auto* edge: m_edges) {
+        for(auto edge: m_edges) {
             edge->adjust();
         }
 
@@ -174,31 +160,5 @@ void NodeItem::setRadius(qreal newRadius) {
 }
 
 const QColor NodeItem::calculateColor() const {
-    // return (!m_nodeSelected) ? Qt::green : Qt::red;
-
-    if(m_nodeSelected) {
-        return Qt::red;
-    }
-
-    switch(m_modelNode->getState()) {
-    case NodeState::Active:
-        return Qt::yellow;
-    case NodeState::Visited:
-        return Qt::blue;
-    case NodeState::InPath:
-        return Qt::green;
-    case NodeState::TopologicalOrder:
-        return Qt::darkYellow;
-    case NodeState::AssignedComponent:
-        return Qt::cyan;
-    default:
-        return Qt::lightGray;
-    }
-}
-
-void NodeItem::onNodeUpdated() {
-    if(scene() == nullptr) {
-        return;
-    }
-    update();
+    return (!m_nodeSelected) ? Qt::green : Qt::red;
 }

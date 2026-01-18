@@ -1,13 +1,12 @@
+#include <iostream>
+
 #include <QFile>
 #include <QFileDialog>
 #include <QJsonDocument>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QString>
-#include <QVBoxLayout>
 #include <QVariantMap>
-
-#include <iostream>
 
 #include "MainWindow.h"
 #include "ui_MainWindow.h"
@@ -19,6 +18,7 @@
 #include "UnweightedUndirectedGraph.h"
 #include "WeightedDirectedGraph.h"
 #include "WeightedUndirectedGraph.h"
+#include <QVBoxLayout>
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), m_ui(new Ui::MainWindow), m_themeManager(new ThemeManager()) {
@@ -55,6 +55,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(btnOpenGraph, &QPushButton::clicked, this, &MainWindow::onOpenGraphTriggered);
     connect(btnCreateGraph, &QPushButton::clicked, this, &MainWindow::onCreateGraphTriggered);
 
+    // ===== GRAPH PAGE CONTENT =====
     QWidget* graphPage = m_ui->graphPage;
 
     // layout
@@ -73,14 +74,26 @@ MainWindow::~MainWindow() {
     delete m_ui;
 }
 
+std::shared_ptr<Graph> MainWindow::createGraph(bool isWeighted, bool isDirected) {
+    if(isWeighted && isDirected)
+        return std::make_shared<WeightedDirectedGraph>();
+    if(isWeighted && !isDirected)
+        return std::make_shared<WeightedUndirectedGraph>();
+    if(!isWeighted && isDirected)
+        return std::make_shared<UnweightedDirectedGraph>();
+    return std::make_shared<UnweightedUndirectedGraph>();
+}
+
 void MainWindow::onOpenGraphTriggered() {
     QString filePath = QFileDialog::getOpenFileName(this, "open graph", "", "graph files (*.json)");
 
+    // cancel -> vracamo se
     if(filePath.isEmpty()) {
         return;
     }
 
-    if(m_serializer == nullptr) {
+    QMessageBox::information(this, "graph opened", "selected file: " + filePath);
+    if(!m_serializer) {
         QMessageBox::warning(this, "error", "serializer is not initialized");
         return;
     }
@@ -119,54 +132,11 @@ void MainWindow::onOpenGraphTriggered() {
 }
 
 void MainWindow::onCreateGraphTriggered() {
-
-    QDialog dialog(this);
-    dialog.setWindowTitle("Create Graph Options");
-    dialog.setModal(true);
-    dialog.setFixedSize(300, 200);
-
-    QVBoxLayout* mainLayout = new QVBoxLayout(&dialog);
-
-    QGroupBox* typeGroup = new QGroupBox("Graph Type", &dialog);
-    QVBoxLayout* typeLayout = new QVBoxLayout(typeGroup);
-    QRadioButton* directedBtn = new QRadioButton("Directed", typeGroup);
-    QRadioButton* undirectedBtn = new QRadioButton("Undirected", typeGroup);
-    undirectedBtn->setChecked(true);
-    typeLayout->addWidget(directedBtn);
-    typeLayout->addWidget(undirectedBtn);
-    mainLayout->addWidget(typeGroup);
-
-    QGroupBox* weightGroup = new QGroupBox("Weight", &dialog);
-    QVBoxLayout* weightLayout = new QVBoxLayout(weightGroup);
-    QRadioButton* weightedBtn = new QRadioButton("Weighted", weightGroup);
-    QRadioButton* unweightedBtn = new QRadioButton("Unweighted", weightGroup);
-    unweightedBtn->setChecked(true);
-    weightLayout->addWidget(weightedBtn);
-    weightLayout->addWidget(unweightedBtn);
-    mainLayout->addWidget(weightGroup);
-
-    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
-                                                     Qt::Horizontal, &dialog);
-    mainLayout->addWidget(buttons);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-
-
-    if(dialog.exec() == QDialog::Accepted) {
-        bool directed = directedBtn->isChecked();
-        bool weighted = weightedBtn->isChecked();
-
-        std::cout << "Graph created with options: "
-                  << (directed ? "Directed" : "Undirected") << ", "
-                  << (weighted ? "Weighted" : "Unweighted") << std::endl;
-
-    } else {
-
-        return;
-    }
-
     m_ui->stackedWidget->setCurrentWidget(m_ui->graphPage);
     this->setWindowTitle(QString::fromLatin1(AppConstants::graphPageDefaultTitle));
+    std::cout << "btnCreateGraph clicked: "
+              << m_ui->stackedWidget->currentWidget()->objectName().toStdString() << std::endl;
+
     initMenuToolBar();
 }
 
@@ -181,20 +151,23 @@ void MainWindow::onSaveGraphTriggered() {
         filePath += ".json";
     }
 
-    if(m_graph == nullptr || m_serializer == nullptr) {
-        QMessageBox::warning(this, "error", "graph/serializer is not initialized");
-        return;
-    }
-
     // kreiranje fajla
     QFile file(filePath);
     if(file.open(QIODevice::WriteOnly)) {
+        QTextStream out(&file);
+        out << "{}";
         file.close();
-        m_serializer->save(*m_graph, filePath, m_graph->isWeighted(), m_graph->isDirected());
         QMessageBox::information(this, "saved", "graph saved to: " + filePath);
     } else {
         QMessageBox::warning(this, "error", "could not save file: " + filePath);
     }
+    if(!m_graph || !m_serializer) {
+        QMessageBox::warning(this, "error", "graph/serializer is not initialized");
+        return;
+    }
+
+    m_serializer->save(*m_graph, filePath, m_graph->isWeighted(), m_graph->isDirected());
+    QMessageBox::information(this, "saved", "graph saved to: " + filePath);
 }
 
 void MainWindow::onSaveImageTriggered() {
@@ -208,8 +181,11 @@ void MainWindow::onSaveImageTriggered() {
         filePath += ".png";
     }
 
+    // TODO: cuvati samo scenu grafa, ne ceo widget
+
     QPixmap pixmap = m_ui->graphPage->grab();
 
+    // cuvamo pix mapu u fajl
     if(pixmap.save(filePath, "PNG")) {
         QMessageBox::information(this, "saved", "image saved to: " + filePath);
     } else {
@@ -218,6 +194,7 @@ void MainWindow::onSaveImageTriggered() {
 }
 
 void MainWindow::onChangeThemeTriggered() {
+    // rotira teme: DARK -> LIGHT -> PURPLE -> DARK
     switch(m_themeManager->currentTheme()) {
     case ThemeManager::Theme::DARK:
         m_themeManager->setTheme(ThemeManager::Theme::LIGHT);
@@ -234,6 +211,8 @@ void MainWindow::onChangeThemeTriggered() {
 }
 
 void MainWindow::initMenuToolBar() {
+    // dodajemo menu tool bar samo 1, akcije povezujemo samo 1
+
     if(m_menuToolBar != nullptr) {
         return;
     }
@@ -252,17 +231,4 @@ void MainWindow::initMenuToolBar() {
             &MainWindow::onSaveImageTriggered);
     connect(m_menuToolBar->changeThemeAction(), &QAction::triggered, this,
             &MainWindow::onChangeThemeTriggered);
-}
-
-std::shared_ptr<Graph> MainWindow::createGraph(bool isWeighted, bool isDirected) {
-    if(isWeighted && isDirected) {
-        return std::make_shared<WeightedDirectedGraph>();
-    }
-    if(isWeighted && !isDirected) {
-        return std::make_shared<WeightedUndirectedGraph>();
-    }
-    if(!isWeighted && isDirected) {
-        return std::make_shared<UnweightedDirectedGraph>();
-    }
-    return std::make_shared<UnweightedUndirectedGraph>();
 }
