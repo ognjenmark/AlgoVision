@@ -1,17 +1,17 @@
-#include "GraphEditor.h"
-
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QUndoCommand>
 #include <QUndoStack>
-#include <UnweightedDirectedGraph.h>
-#include <UnweightedUndirectedGraph.h>
+
 #include <functional>
 
 #include "AlgorithmTab.h"
 #include "GraphEditTab.h"
+#include "GraphEditor.h"
+#include "UnweightedDirectedGraph.h"
+#include "UnweightedUndirectedGraph.h"
 
 namespace {
     class LambdaCommand : public QUndoCommand {
@@ -23,12 +23,14 @@ namespace {
         }
 
         void redo() override {
-            if(m_redo)
+            if(m_redo) {
                 m_redo();
+            }
         }
         void undo() override {
-            if(m_undo)
+            if(m_undo) {
                 m_undo();
+            }
         }
 
     private:
@@ -67,7 +69,7 @@ GraphEditor::GraphEditor(QWidget* parent) : QWidget(parent) {
     // rightTabs->addTab(new GraphEditTab(rightTabs), "graph edit");
     m_editTab = new GraphEditTab(rightTabs);
 
-    rightTabs->addTab(m_editTab, "graph edit");
+    rightTabs->addTab(m_editTab, "graph");
     rightTabs->addTab(new AlgorithmTab(rightTabs), "algorithm");
 
     splitter->addWidget(rightTabs);
