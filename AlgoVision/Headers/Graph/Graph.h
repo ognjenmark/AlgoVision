@@ -36,6 +36,7 @@ public:
     Node*       getNode(unsigned);
     const Node* getNode(unsigned) const;
 
+    Edge*       getEdge(unsigned);
     Edge*       getEdge(unsigned, unsigned);
     const Edge* getEdge(unsigned, unsigned) const;
 
