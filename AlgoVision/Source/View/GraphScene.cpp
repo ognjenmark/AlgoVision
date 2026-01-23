@@ -1,4 +1,5 @@
 #include <QGraphicsSceneMouseEvent>
+#include <map>
 
 #include "DirectedEdgeItem.h"
 #include "Edge.h"
@@ -119,6 +120,41 @@ void GraphScene::addEdge(NodeItem* source, NodeItem* dest) {
     m_firstNodeSelect = nullptr;
 }
 
+/*
+    loads already made graph (which is imported) to the scene;
+
+    lots of code duplication in add node and edge logic because model and view aren't seperated;
+
+    nodeItems are used for adding edge as lookup structure, and probably would need to be private
+   member of class (same for edgeItems), because of changing node sizes which change graph on the
+   scene globally at the same time;
+*/
+void GraphScene::show() {
+    std::map<unsigned, NodeItem*> nodeItems;
+
+    auto nodes = m_graph->getNodes();
+    for(auto& [id, _]: nodes) {
+        Node*     nodeModel = m_graph->getNode(id);
+        NodeItem* nodeItem  = new NodeItem(nodeModel);
+        addItem(nodeItem);
+        connect(nodeItem, &NodeItem::nodeSelected, this, &GraphScene::onNodeSelectTrigger);
+        connect(nodeItem->label(), &EditableTextItem::setEditGraphSceneState, this,
+                &GraphScene::setEditGraphSceneTrigger);
+
+        nodeItems[id] = nodeItem;
+    }
+
+    auto edges = m_graph->getEdges();
+    for(auto& [id, _]: edges) {
+        Edge*     edgeModel = m_graph->getEdge(id);
+        NodeItem* source    = nodeItems[edgeModel->startNode()];
+        NodeItem* dest      = nodeItems[edgeModel->endNode()];
+        EdgeItem* edgeItem  = makeEdgeItem(edgeModel, source, dest);
+        addItem(edgeItem);
+        connect(edgeItem, &EdgeItem::edgeSelected, this, &GraphScene::onEdgeSelectTrigger);
+    }
+}
+
 void GraphScene::removeEdge(EdgeItem* edge) {
     // m_graph->removeEdge(edge->modelEdge()->getId());
     // delete edge;
@@ -186,5 +222,5 @@ Graph* GraphScene::getGraphRaw() const {
 
 // pravi shared_ptr za algoritme, ne preuzima vlasnistvo
 std::shared_ptr<Graph> GraphScene::getGraphShared() const {
-    return std::shared_ptr<Graph>(m_graph, [](Graph*){});
+    return std::shared_ptr<Graph>(m_graph, [](Graph*) {});
 }

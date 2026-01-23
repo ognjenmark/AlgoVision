@@ -15,8 +15,11 @@ public:
     void resetScene();
     void clearScene();
 
-    Graph* getGraphRaw() const;
+    Graph*                 getGraphRaw() const;
     std::shared_ptr<Graph> getGraphShared() const;
+
+    // loads graph on the scene
+    void show();
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent*) override;
