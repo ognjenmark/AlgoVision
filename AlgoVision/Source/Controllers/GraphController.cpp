@@ -73,7 +73,7 @@ public:
             m_y       = p.y();
         }
 
-        // remember all incident edges
+        // remember incident edges
         for(const auto& [id, e]: g->getEdges()) {
             if(e.startNode() == m_nodeId || e.endNode() == m_nodeId) {
                 m_edges.push_back({e.getId(), e.startNode(), e.endNode(), e.getWeight()});
