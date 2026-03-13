@@ -35,6 +35,12 @@ CheckOptions:
   - { key: readability-identifier-naming.ParameterCase, value: camelBack }
   - { key: readability-identifier-naming.FunctionCase, value: camelBack }
 
+  # Upozori ako funkcija ima više od 6 parametara 
+  - { key: readability-function-size.ParameterThreshold, value: 6 }
+  
+  # Upozori ako funkcija ima više od 80 linija koda
+  - { key: readability-function-size.LineThreshold, value: 80 }
+
 HeaderFilterRegex: 'Headers/.*'
 FormatStyle: file
 WarningsAsErrors: '*'
