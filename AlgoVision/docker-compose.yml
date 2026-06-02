@@ -1,13 +1,16 @@
+version: '3.8'
+
 services:
-  coverage:
+  doxygen:
+    container_name: doxygen_runner
     build:
       context: .
-      dockerfile: Dockerfile.coverage
+      dockerfile: Dockerfile.doxygen  
+    working_dir: /app
     volumes:
       - .:/app
-    ports:
-      - "8080:8080"
     command: >
       bash -c "
-        ./coverage.sh || echo 'Coverage failed, continuing';
-        python3 -m http.server 8080 --bind 0.0.0.0 --directory build-coverage/coverage-report"
+      echo 'Pokrecem Doxygen generisanje...' &&
+      doxygen Doxyfile &&
+      echo 'Dokumentacija je uspesno generisana!'"
